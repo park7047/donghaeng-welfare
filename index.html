@@ -536,6 +536,15 @@
   }
   .form-result p { margin: 0; }
   .form-result strong { color: var(--heading); }
+  .form-result .sms-again-row { margin-top: 12px; }
+  .sms-again {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 48px; padding: 0 20px; border-radius: 12px;
+    background: var(--pine); color: var(--on-pine);
+    font-size: 16.5px; font-weight: 700; text-decoration: none;
+    transition: transform .12s;
+  }
+  .sms-again:active { transform: scale(.98); }
   @keyframes resultIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .form-result.show { animation: resultIn .25s ease-out; }
 
@@ -921,7 +930,7 @@
 
         <form class="contact-form" id="consultForm" novalidate>
           <h3>방문·상담 신청</h3>
-          <p class="form-sub">남겨 주시면 사업소에서 연락드립니다. <b>시안용 폼입니다(실제 공개 웹 배포 시 알림 연결 가능).</b></p>
+          <p class="form-sub">남겨 주시면 사업소에서 연락드립니다. <b>적으신 내용이 010-2580-7733 문자 메시지로 바로 채워져 연결됩니다.</b></p>
 
           <div class="field">
             <label for="fName">보호자 성함</label>
@@ -955,8 +964,11 @@
             <input id="fItem" name="item" type="text" placeholder="예: 전동침대, 목욕의자">
           </div>
 
-          <button type="submit" class="submit-btn">상담 신청하기</button>
-          <div class="form-result" id="formResult" role="status" aria-live="polite" hidden></div>
+          <button type="submit" class="submit-btn">문자로 상담 신청하기</button>
+          <div class="form-result" id="formResult" role="status" aria-live="polite" hidden>
+            <p>문자 앱이 열리면 <strong>전송(보내기)</strong> 버튼을 눌러 주세요. PC에서 보시는 경우 <strong>010-2580-7733</strong>으로 전화나 문자를 주시면 사회복지사 박강민이 바로 안내해 드립니다.</p>
+            <p class="sms-again-row"><a class="sms-again" id="smsAgain" href="sms:01025807733">문자 앱 다시 열기</a></p>
+          </div>
         </form>
       </div>
     </div>
@@ -1125,6 +1137,7 @@
   /* ---------- 상담 신청 폼 ---------- */
   var form = document.getElementById("consultForm");
   var resultEl = document.getElementById("formResult");
+  var smsAgain = document.getElementById("smsAgain");
   var itemInput = document.getElementById("fItem");
   var fields = {
     name: { input: document.getElementById("fName"), err: document.getElementById("errName") },
@@ -1163,22 +1176,27 @@
       return;
     }
 
-    resultEl.textContent = "";
-    var p = document.createElement("p");
-    var strong = document.createElement("strong");
-    strong.textContent = "시안용 폼입니다. ";
-    p.appendChild(strong);
-    p.appendChild(document.createTextNode(
-      name + "님의 상담 신청(" + region + (item ? ", 궁금한 품목: " + item : "") +
-      ") 내용이 정리되었습니다. 실제 공개 웹 배포 시 알림이 연결되어 사업소로 접수됩니다. " +
-      "급하시면 휴대폰 010-2580-7733으로 바로 전화해 주세요. 지금은 어떤 내용도 전송되지 않았습니다."
-    ));
-    resultEl.appendChild(p);
+    var smsBody =
+      "[동행복지용구 방문·상담 신청]\n" +
+      "성함: " + name + "\n" +
+      "지역: " + region + "\n" +
+      "연락처: " + fields.phone.input.value.trim() + "\n" +
+      "문의 품목: " + (item || "상담 후 결정");
+    var smsUrl = "sms:01025807733?body=" + encodeURIComponent(smsBody);
+    smsAgain.href = smsUrl;
+
     resultEl.hidden = false;
     resultEl.classList.remove("show");
     void resultEl.offsetWidth;
     resultEl.classList.add("show");
     try { resultEl.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) { resultEl.scrollIntoView(); }
+
+    var opener = document.createElement("a");
+    opener.href = smsUrl;
+    opener.style.display = "none";
+    document.body.appendChild(opener);
+    try { opener.click(); } catch (e) { try { window.location.href = smsUrl; } catch (e2) {} }
+    document.body.removeChild(opener);
   });
 })();
 </script>
